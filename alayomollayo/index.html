@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>알아유? 몰라유?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf7ed;color:#172f29;font:700 22px/1.5 system-ui,sans-serif}header{background:#173e32;color:white;padding:12px max(16px,calc((100% - 840px)/2));word-break:keep-all}main{max-width:880px;margin:auto;padding:20px 16px 48px}h1{font-size:clamp(32px,6vw,52px);line-height:1.2;margin:12px 0}h2{font-size:clamp(25px,5vw,34px);margin:8px 0 14px}p{margin:8px 0 20px}.row,.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr))}button{font:inherit;color:inherit;background:#fff;border:2px solid #647c71;border-radius:16px;min-height:62px;padding:10px 12px;cursor:pointer;overflow-wrap:anywhere}button:focus-visible{outline:4px solid #154eb0;outline-offset:3px}button[aria-pressed=true]{background:#e3f2e9;border:4px solid #14553d;padding:8px 10px}button.primary{background:#174e3a;color:white;border-color:#174e3a;width:100%;margin-top:10px}button:disabled{cursor:default}.tile{text-align:left;min-height:100px}.icon{display:inline-block;font-size:44px;margin-right:9px;vertical-align:middle}.panel{background:#fff;border:2px solid #c0cfc6;border-radius:20px;padding:16px;margin:18px 0}.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px}.top button{min-height:48px}.status-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.remaining-tag{background:#e3f2e9;color:#14553d;padding:2px 10px;border-radius:999px;font-size:16px}.feedback{padding:12px;background:#f4e9cf;border-radius:12px;margin:16px 0}.correct{background:#dcefe1}.wrong{background:#fde5e5;color:#8a1c1c}.answer-guide{display:block;margin-top:4px;font-size:18px;font-weight:600}.small{font-size:18px}.picture{font-size:56px}.swatch{display:inline-block;width:22px;height:22px;border:2px solid #172f29;border-radius:50%;vertical-align:middle;margin-right:6px}.flower{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:4px;margin:12px 0}.flower span{display:grid;place-items:center;height:64px;border:2px solid #41584b;border-radius:22px}.flower span.filled{font-weight:900;color:#000}.choices.compact{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}.choices.compact button{font-size:40px}.choices.compact button[aria-pressed=true]{font-size:40px}
+</style>
+<style>
+.stage-picker{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+.choices.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+.choices.compact button{background:#fff;padding:6px}
+.food-photo{display:block;width:100%;max-width:240px;aspect-ratio:1;margin:auto;background:#fff url('foods.png') no-repeat;background-size:500% 300%;border-radius:9px}
+.food-example{max-width:150px;margin:12px 0}
+.flower button{min-height:64px;padding:0;border:2px solid #41584b;background:var(--paint,#fff);color:#000}
+.flower button[aria-pressed=true]{padding:0;border:4px dashed #172f29;background:var(--paint,#fff)}
+.flower button[data-painted=true]{color:var(--ink,#000)}
+.hint-button{width:100%;margin:8px 0;background:#fff7dd;border-color:#7e6635}
+.hint-text{background:#fff7dd;border-left:4px solid #7e6635;padding:12px;margin:4px 0 12px;border-radius:8px}
+.memory-photo{display:block;width:min(100%,285px);height:auto;margin:0 auto 18px;background:#fff;border-radius:12px}
+.hidden-board{position:relative;background:#fff;border:1px solid #52675e;margin:14px 0;overflow:hidden}
+.hidden-board svg{overflow:hidden;display:block;width:100%;height:auto;cursor:crosshair}
+.hidden-board button{position:absolute;transform:translate(-50%,-50%);border:0;border-radius:50%;padding:0;min-height:0;background:transparent}
+.hidden-board button[data-found=true]{border:3px solid #176449;background:#aff1cb55}
+.hidden-board button:focus-visible{outline:3px solid #154eb0;outline-offset:2px}
+.hidden-panel{padding:12px}
+.hidden-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;margin:12px 0;padding:0;list-style:none}
+.hidden-targets li{text-align:center;background:#fff;border:1px solid #9aa8a0;border-radius:10px;padding:5px 2px;font-size:18px}
+.hidden-targets li.found{background:#e0f3e7;border-color:#176449}
+.hidden-targets svg{overflow:hidden;display:block;width:42px;height:44px;margin:0 auto 2px}
+.activity-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.activity-nav button{min-height:54px}
+.activity-nav button:disabled{color:#69746f;background:#eeeee8;border-color:#b0b7af}
+.memory-words{font-size:clamp(24px,6vw,40px);padding:22px 12px;background:#fff9e6;text-align:center;border:2px solid #897345;border-radius:14px;word-break:keep-all}
+.memory-choices{grid-template-columns:1fr}
+.memory-choices button{word-break:keep-all}
+.read-controls{margin:10px 0 18px}
+.read-button{min-height:54px;background:#edf5f1}
+.read-status:empty{display:none}
+.read-status{font-size:18px;margin:6px 0}
+.quick-test-card{background:#eff7ec}
+.quick-test-card h2{margin-top:0}
+.quick-test-card p{margin-bottom:12px}
+.test-answers button{min-height:72px}
+.test-answers button[aria-pressed=true]{background:#d9ecdf}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.university-logo{display:block;width:112px;height:44px;object-fit:contain;background:#fff;padding:5px 8px;border-radius:6px}</style><header><img class="university-logo" src="https://english.wsu.ac.kr/data/file/ad77b02011f2857d233410c8a4160a31.png" alt="우송대학교" referrerpolicy="no-referrer"><span>알아유? 몰라유?</span></header><main id="app"></main>
+<script>
+const colors={'빨강':'#e00000','노랑':'#ffef00','파랑':'#165bd4','보라':'#7642b0','초록':'#158351','주황':'#ff8c2a','분홍':'#ff97bd','하늘색':'#89d9fb'};
+const darkPaint=new Set(['빨강','파랑','보라','초록']);
+const app=document.querySelector('#app');
+const levels=['1단계','2단계','3단계'];
+let level=0, activity=0, index=0, chosen=null, feedback='', resolved=false, firstTry=true, score=0, options=[], selectedNumber=null, hintOpen=false, stage='home';
+let memoryPhase='ready', memoryTimer;
+let activeSpeech=null, speechPause, speechMessage='';
+const testQuestions=[
+ "겨울은 여름보다 덥다.",
+ "소는 발이 4개다.",
+ "닭은 새끼를 낳는다.",
+ "대한민국의 수도는 서울이다.",
+ "천안은 충청북도에 속해있다.",
+ "사과는 과일이다.",
+ "2x3=6이다.",
+ "물은 불보다 뜨겁다.",
+ "일주일은 6일이다.",
+ "신발은 손에 끼는 물건이다."
+];
+const testKey=['X','O','X','O','X','O','O','X','X','X'];
+const testExplanations=[
+ "정답은 X 아니에요입니다. 겨울은 여름보다 춥습니다.",
+ "정답은 O 맞아요입니다. 소는 발이 4개입니다.",
+ "정답은 X 아니에요입니다. 닭은 알(달걀)을 낳습니다.",
+ "정답은 O 맞아요입니다. 대한민국의 수도는 서울입니다.",
+ "정답은 X 아니에요입니다. 천안은 충청남도에 속해 있습니다.",
+ "정답은 O 맞아요입니다. 사과는 과일입니다.",
+ "정답은 O 맞아요입니다. 2 × 3 = 6입니다.",
+ "정답은 X 아니에요입니다. 불이 물보다 뜨겁습니다.",
+ "정답은 X 아니에요입니다. 일주일은 7일입니다.",
+ "정답은 X 아니에요입니다. 신발은 발에 신는 물건입니다."
+];
+let testIndex=0, testAnswers=[];
+let activityStartedAt=0, activityDuration='';
+const roundProgress=new Map();
+const foundObjects=new Set();
+const paintedNumbers=new Set();
+const shuffle=list=>{const copy=[...list];for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy};
+function focusHeading(){app.querySelector('h1').focus()}
+function home(focus=true){
+ stopReading();
+ clearTimeout(memoryTimer);
+ stage='home';
+ app.innerHTML=`<h1 tabindex="-1">어떤 활동을 할까요?</h1><section class="panel quick-test-card"><h2>레벨 테스트</h2><p>어느 단계부터 시작할지 모르겠으면 O/X 질문에 답해 보세요.</p><button class="primary" data-action="test-start">레벨 테스트 시작</button></section><h2>난이도를 고르세요</h2><div class="row stage-picker" role="group" aria-label="난이도">${levels.map((label,i)=>`<button data-level="${i}" aria-pressed="${level===i}">${label}</button>`).join('')}</div><p class="small">${['그림 찾기와 쉬운 수 세기','추억의 물건, 속담, 종류 찾기와 계산','시장 장보기, 숨은그림찾기, 규칙 찾기, 기억력 게임'][level]}</p><h2>활동을 고르세요</h2><div class="grid">${activities.map((a,i)=>a.stages&&!a.stages.includes(level)?'':`<button class="tile" data-activity="${i}"><span class="icon" aria-hidden="true">${a.icon}</span>${a.name}</button>`).join('')}</div>`;
+ if(focus)focusHeading();
+}
+function renderTest(){
+ stopReading();stage='test';
+ const answer=testAnswers[testIndex];
+ const last=testIndex===testQuestions.length-1;
+ const remaining=testQuestions.length-(testIndex+1);
+ const isRight=answer&&answer===testKey[testIndex];
+ const feedbackHtml=answer?`<div id="test-feedback" tabindex="-1" role="status" class="feedback ${isRight?'correct':'wrong'}">${isRight?'⭕ 정답이에요!':'❌ 틀렸어요!'}<span class="answer-guide">${testExplanations[testIndex]}</span></div>`:'';
+ app.innerHTML=`<div class="top"><button data-action="home">← 활동 선택</button><div class="status-meta"><span class="remaining-tag">남은 질문 ${remaining}개</span><span>질문 ${testIndex+1} / ${testQuestions.length}</span></div></div>
+ <h1 tabindex="-1">레벨 테스트</h1>${readControls()}<section class="panel">
+ <h2>${testIndex+1}. ${testQuestions[testIndex]}</h2>
+ <div class="row test-answers" role="group" aria-label="응답">
+ <button data-test-answer="O" aria-pressed="${answer==='O'}">O 맞아요</button>
+ <button data-test-answer="X" aria-pressed="${answer==='X'}">X 아니에요</button></div>
+ ${feedbackHtml}
+ <div class="activity-nav"><button data-action="test-previous" ${testIndex===0?'disabled':''}>← 이전 질문</button>
+ <button data-action="test-next" ${answer?'':'disabled'}>${last?'결과 보기':'다음 질문 →'}</button></div></section>`;
+}
+function beginTest(focus=true){
+ testIndex=0;testAnswers=Array(testQuestions.length).fill(null);
+ renderTest();
+ if(focus)focusHeading();
+}
+function testScore(){
+ return testAnswers.reduce((total,answer,i)=>total+Number(answer===testKey[i]),0);
+}
+function recommendLevel(points){
+ return points>=9?2:points>=5?1:0;
+}
+function renderTestResult(){
+ stopReading();stage='test-result';
+ const points=testScore();
+ const suggested=recommendLevel(points);
+ app.innerHTML=`<h1 tabindex="-1">${testQuestions.length}점 만점에 ${points}점이에요!</h1>${readControls()}<section class="panel">
+ <h2>${levels[suggested]} 활동부터 시작하세요!</h2>
+ <button class="primary" data-level="${suggested}">${levels[suggested]} 활동 보기</button>
+ <button class="primary" data-action="home">모든 단계 보기</button></section>`;
+ focusHeading();
+ toggleReading();
+}
+function roundNavigation(a){
+ const label=a.color||a.hidden?'그림':'문제';
+ const last=index===a.items.length-1;
+ return `<nav class="activity-nav" aria-label="${label} 이동">
+  <button data-action="previous" ${index===0?'disabled':''}>← 이전 ${label}</button>
+  <button data-action="next" ${last?'disabled':''}>다음 ${label} →</button>
+ </nav>${last?'<button class="primary" data-action="finish">결과 보기</button>':''}`;
+}
+function moveRound(step){
+ const next=index+step;
+ if(next<0||next>=activities[activity].items.length)return;
+ stopReading();
+ roundProgress.set(index,{
+  chosen,feedback,resolved,firstTry,options,selectedNumber,hintOpen,
+  memoryPhase:memoryPhase==='showing'?'ready':memoryPhase,
+  found:[...foundObjects],painted:[...paintedNumbers]
+ });
+ clearTimeout(memoryTimer);
+ index=next;
+ const saved=roundProgress.get(index);
+ if(!saved){startRound();return;}
+ ({chosen,feedback,resolved,firstTry,options,selectedNumber,hintOpen,memoryPhase}=saved);
+ foundObjects.clear();saved.found.forEach(object=>foundObjects.add(object));
+ paintedNumbers.clear();saved.painted.forEach(number=>paintedNumbers.add(number));
+ quiz();focusHeading();
+}
+function example(){
+ stopReading();
+ stage='example';const a=activities[activity];
+ app.innerHTML=`<div class="top"><button data-action="home">← 활동 선택</button><span>${levels[level]}</span></div><h1 tabindex="-1">${a.name}</h1>${readControls()}<p>${a.guide}</p><section class="panel"><h2>이렇게 해 보세요</h2><p>${a.example}</p>${a.compact?`<div class="food-example">${foodPhoto('🍎')}</div>`:''}</section><button class="primary" data-action="start">문제 시작</button>`;focusHeading();
+}
+function startRound(){
+ stopReading();
+ clearTimeout(memoryTimer);memoryPhase='ready';
+ stage='quiz';foundObjects.clear();paintedNumbers.clear();hintOpen=false;chosen=null;selectedNumber=null;feedback='';resolved=false;firstTry=true;
+ const a=activities[activity], q=question(a);
+ options=shuffle(q.slice(1));
+ quiz();focusHeading();
+}
+function swatch(color){return `<span class="swatch" aria-hidden="true" style="background:${colors[color]}"></span>`;}
+function foodPhoto(food){
+ const position=Object.keys(foods).indexOf(food);
+ return `<span class="food-photo" style="background-position:${position%5*25}% ${Math.floor(position/5)*50}%" role="img" aria-label="${foods[food]}"></span>`;
+}
+function paintBoard(pattern){
+ return `<div class="flower" aria-label="번호 칸">${pattern.map((cell,i)=>{
+  if(!cell)return '<i></i>';
+  const painted=paintedNumbers.has(cell);
+  const color=roundColors[index][cell-1];
+  return `<button data-number="${cell}" data-cell="${i}" data-painted="${painted}" aria-label="${cell}번 칸${painted?', '+color:''}" aria-pressed="${selectedNumber===cell}" style="--paint:${painted?colors[color]:'#fff'};--ink:${darkPaint.has(color)?'#fff':'#000'}" ${painted?'disabled':''}>${cell}</button>`;
+ }).join('')}</div>`;
+}
+function quiz(){
+ const a=activities[activity], q=question(a);
+ if(a.hidden){hiddenQuiz();return;}
+ if(a.recall&&memoryPhase!=='recall'){memoryPreview(a,q);return;}
+ app.innerHTML=`<div class="top"><button data-action="home">← 활동 선택</button><span>${levels[level]} · ${index+1} / ${activities[activity].items.length}</span></div>
+ <h1 tabindex="-1">${a.name}</h1>${readControls()}<p>${a.guide}</p><section class="panel"><h2>${a.recall?(q[0].includes(' – ')?'방금 본 순서와 같은 보기를 고르세요.':'방금 본 낱말을 고르세요.'):q[0]}</h2>
+ ${a.memory?memoryPhoto(index):''}
+ ${a.color?`<p>${roundColors[index].map((color,i)=>`${swatch(color)}${i+1}번은 ${color}`).join(' ')}</p>${paintBoard(flowerPatterns[index])}`:''}
+ <div class="row choices ${a.compact?'compact':''} ${a.recall?'memory-choices':''}" role="group" aria-label="보기">${options.map((value,i)=>`<button data-choice="${i}" aria-pressed="${chosen===value}" ${resolved?'disabled':''} ${a.compact?`aria-label="${iconNames[value]}"`:''}>${a.compact?foodPhoto(value):`${a.color?swatch(value):''}${value}`}</button>`).join('')}</div>
+ ${!resolved?`<button class="hint-button" data-action="hint" aria-expanded="${hintOpen}" aria-controls="problem-hint">몰라유? <span class="small">(힌트)</span></button><p id="problem-hint" class="hint-text" ${hintOpen?'':'hidden'}>${getHint(a,q)}</p>`:''}
+ <div id="feedback" tabindex="-1" role="status" class="${feedback?'feedback':''} ${resolved?'correct':''}">${feedback}</div>
+ ${!resolved&&!a.color?'<button class="primary" data-action="check">정답 확인</button>':''}
+ ${!a.color&&!firstTry&&!resolved?'<button data-action="reveal" style="margin-top:12px;width:100%">정답 보기</button>':''}${roundNavigation(a)}</section>`;
+}
+function result(){
+ const totalSeconds=Math.floor((performance.now()-activityStartedAt)/1000);
+ const minutes=Math.floor(totalSeconds/60), seconds=totalSeconds%60;
+ activityDuration=totalSeconds===0?'1초 미만':minutes>0?`${minutes}분 ${seconds}초`:`${seconds}초`;
+ stopReading();
+ clearTimeout(memoryTimer);stage='result';app.innerHTML=`<h1 tabindex="-1">활동을 마쳤어요!</h1>${readControls()}<section class="panel"><h2>${activities[activity].name}</h2><p>${activities[activity].hidden?'찾기를 마친 그림':'처음에 맞힌 문제'} <strong>${score} / ${activities[activity].items.length}</strong></p><p>활동 시간 <strong>${activityDuration}</strong></p></section><button class="primary" data-action="start">다시 하기</button><button class="primary" data-action="home">다른 활동 고르기</button>`;focusHeading();
+}
+app.addEventListener('click',event=>{
+ const button=event.target.closest('button');
+ if(!button){
+  if(stage==='quiz'&&activities[activity].hidden&&!resolved&&event.target.closest('.hidden-board')){
+   feedback='보기의 물건이 어디에 있는지 다시 찾아보세요.';
+   hiddenQuiz();document.querySelector('#feedback').focus();
+  }
+  return;
+ }
+ const {level:nextLevel,activity:nextActivity,choice,action,number,cell,object,testAnswer}=button.dataset;
+ if(action==='read'){toggleReading();return}
+ if(action==='test-start'&&stage==='home'){
+  beginTest();return;
+ }
+ if(stage==='test'){
+  if(testAnswer==='O'||testAnswer==='X'){
+   testAnswers[testIndex]=testAnswer;renderTest();app.querySelector('[data-test-answer="'+testAnswer+'"]').focus();return;
+  }
+  if(action==='test-previous'&&testIndex>0){testIndex-=1;renderTest();focusHeading();return;}
+  if(action==='test-next'&&testAnswers[testIndex]){
+   if(testIndex<testQuestions.length-1){testIndex+=1;renderTest();focusHeading();}
+   else if(testAnswers.every(Boolean))renderTestResult();
+   return;
+  }
+ }
+ if(nextLevel!==undefined){level=Number(nextLevel);home(false);app.querySelector('[data-level="'+level+'"]').focus();return}
+ if(nextActivity!==undefined&&nextActivity!==''&&activities[Number(nextActivity)]?.stages.includes(level)){activity=Number(nextActivity);example();return}
+ if(stage==='quiz'&&!resolved){
+  const current=activities[activity];
+  if(object!==undefined&&current.hidden){findObject(object);return;}
+  if(action==='show-words'&&current.recall&&memoryPhase==='ready'){showMemoryWords();return;}
+  if(action==='hint'){
+   hintOpen=!hintOpen;quiz();app.querySelector('[data-action=hint]').focus();return;
+  }
+  if(number!==undefined&&current.color&&!paintedNumbers.has(Number(number))){
+   selectedNumber=Number(number);feedback='';quiz();
+   app.querySelector('[data-cell="'+cell+'"]').focus();return;
+  }
+  if(choice!==undefined&&(!current.recall||memoryPhase==='recall')){
+   chosen=options[Number(choice)];feedback='';
+   if(current.color){paintColor(chosen);return;}
+   quiz();app.querySelector('[data-choice="'+choice+'"]').focus();return;
+  }
+ }
+ if(action==='home'){home();return}
+ if(action==='start'){
+  roundProgress.clear();index=0;score=0;activityStartedAt=performance.now();startRound();
+  if(activities[activity].color)toggleReading();
+  return;
+ }
+ if(stage==='quiz'&&(action==='previous'||action==='next')){moveRound(action==='next'?1:-1);return}
+ if(action==='finish'&&stage==='quiz'&&index===activities[activity].items.length-1){result();return}
+ if((action==='check'||action==='reveal')&&stage==='quiz'&&!resolved&&!activities[activity].color&&!activities[activity].hidden&&(!activities[activity].recall||memoryPhase==='recall'))checkAnswer(action==='reveal');
+});
+function readControls(){
+ return `<div class="read-controls"><button class="read-button" data-action="read" aria-pressed="${Boolean(activeSpeech)}"><span aria-hidden="true">🔊</span> ${activeSpeech?'읽기 멈추기':'읽어주기'}</button><p class="read-status" role="status">${speechMessage}</p></div>`;
+}
+function refreshReadingControl(){
+ const button=app.querySelector('[data-action=read]');
+ if(!button)return;
+ button.innerHTML=`<span aria-hidden="true">🔊</span> ${activeSpeech?'읽기 멈추기':'읽어주기'}`;
+ button.setAttribute('aria-pressed',String(Boolean(activeSpeech)));
+ app.querySelector('.read-status').textContent=speechMessage;
+}
+function stopReading(){
+ const wasReading=Boolean(activeSpeech);
+ activeSpeech=null;speechMessage='';
+ clearTimeout(speechPause);
+ if(wasReading)window.speechSynthesis?.cancel();
+}
+function speechSegments(parts,pauseBetween=0){
+ return parts.filter(Boolean).map((text,i,all)=>({text,pause:i<all.length-1?pauseBetween:0}));
+}
+function readingPlan(){
+ if(stage==='test')return speechSegments([`${testQuestions[testIndex]} 맞다고 생각하면 오, 아니라고 생각하면 엑스를 누르세요.`]);
+ if(stage==='test-result'){
+  const points=testScore();
+  return speechSegments([`${testQuestions.length}점 만점에 ${points}점이에요! ${levels[recommendLevel(points)]} 활동부터 시작하세요!`]);
+ }
+ const a=activities[activity];
+ if(a.color&&stage==='quiz')return speechSegments([`각 번호에 맞는 색을 선택하세요. ${roundColors[index].map((color,i)=>`${['일','이','삼'][i]} 번은 ${color}`).join(', ')}.`]);
+ if(stage==='example'){
+  const exampleText=a.color?a.example.replace('1번','일 번').replace('2번','이 번').replace('3번','삼 번'):a.example;
+  return speechSegments([`${a.name}. ${a.guide} ${exampleText}`]);
+ }
+ if(stage==='result')return speechSegments([`${a.name} 활동을 마쳤어요. ${a.items.length}개 중 ${score}개를 ${a.hidden?'완료했어요.':'맞혔어요.'} 활동 시간은 ${activityDuration}이에요.`]);
+ const q=question(a);
+ if(a.hidden){
+  const remaining=hiddenScenes[index].targets.filter(([name])=>!foundObjects.has(name));
+  const hint=hintOpen&&remaining.length?`위치 힌트. ${remaining[0][0]}. ${remaining[0][5]}`:'';
+  return speechSegments([`${a.guide} ${hiddenScenes[index].title}. ${remaining.length?'찾을 물건. '+remaining.map(([name])=>name).join(', '):'모든 물건을 찾았어요.'} ${hint}`]);
+ }
+ if(a.recall&&memoryPhase==='ready')return speechSegments([`${a.guide} 단어 보기를 누르면 낱말 ${q[0].split(' – ').length}개가 3초 동안 보여요. 사라진 뒤 같은 보기를 고르세요.`]);
+ const prompt=a.recall?(q[0].includes(' – ')?'방금 본 순서와 같은 보기를 고르세요.':'방금 본 낱말을 고르세요.'):a.counting?'':q[0];
+ const numberWords=['영','일','이','삼','사','오','육','칠','팔','구','십','십일','십이','십삼'];
+ const choices=options.map((option,i)=>`${['첫','두','세','네'][i]} 번째, ${a.counting?(numberWords[Number(option)]??option):option}`);
+ const tail=[feedback,hintOpen&&!resolved?`힌트. ${getHint(a,q)}`:''].filter(Boolean).join(' ');
+ if(a.counting)return [...speechSegments([a.guide,...choices],1000),...speechSegments([tail])];
+ if(a.category)return [...speechSegments([a.guide,...prompt.split(' · ')],1000),...speechSegments([choices.join('. '),tail])];
+ const spokenChoices=a.compact?'음식 그림 보기 네 개 중 하나를 누르세요.':choices.join('. ');
+ return speechSegments([[a.guide,prompt,spokenChoices,tail].filter(Boolean).join(' ')]);
+}
+function normalizeSpeech(text){
+ return text.replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D]/gu,'')
+  .replace(/꽥꽥/g,'꽥, 꽥')
+  .replace(/ – /g,', ').replace(/ × /g,' 곱하기 ').replace(/ − /g,' 빼기 ')
+  .replace(/ \+ /g,' 더하기 ').replace(/ = /g,' 는 ').replace(/\s+/g,' ').trim();
+}
+function toggleReading(){
+ if(activeSpeech){stopReading();refreshReadingControl();return;}
+ const speaker=window.speechSynthesis;
+ if(!speaker||typeof window.SpeechSynthesisUtterance!=='function'){
+  speechMessage='이 기기의 브라우저에서는 읽어주기를 사용할 수 없어요.';refreshReadingControl();return;
+ }
+ const plan=readingPlan();
+ const voices=speaker.getVoices().filter(voice=>/^ko(?:[-_]|$)/i.test(voice.lang));
+ const korean=voices.find(voice=>voice.localService)||voices[0];
+ const session={utterance:null};
+ activeSpeech=session;speechMessage='';refreshReadingControl();
+ const finish=message=>{
+  if(activeSpeech!==session)return;
+  activeSpeech=null;speechMessage=message;refreshReadingControl();
+ };
+ function speakPart(i){
+  if(activeSpeech!==session)return;
+  if(i===plan.length){finish('');return;}
+  const part=plan[i];
+  const utterance=new window.SpeechSynthesisUtterance(normalizeSpeech(part.text));
+  session.utterance=utterance;
+  utterance.lang='ko-KR';utterance.rate=0.82;
+  if(korean)utterance.voice=korean;
+  utterance.onend=()=>{
+   if(activeSpeech!==session)return;
+   if(part.pause)speechPause=setTimeout(()=>speakPart(i+1),part.pause);
+   else speakPart(i+1);
+  };
+  utterance.onerror=()=>finish('음성을 재생하지 못했어요. 이 브라우저에서 한국어 음성을 사용할 수 있는지 확인해 주세요.');
+  try{speaker.speak(utterance);}catch{finish('이 브라우저에서 음성을 재생하지 못했어요.');}
+ }
+ speakPart(0);
+}
+function memoryPreview(a,q){
+ const showing=memoryPhase==='showing';
+ const wordCount=q[0].split(' – ').length;
+ app.innerHTML=`<div class="top"><button data-action="home">← 활동 선택</button><span>${levels[level]} · ${index+1} / ${a.items.length}</span></div>
+ <h1 tabindex="-1">${a.name}</h1>${showing?'':readControls()}<section class="panel">
+ ${showing?`<h2>${wordCount===1?'낱말을 기억하세요.':'낱말을 순서대로 기억하세요.'}</h2><p class="memory-words" tabindex="-1">${q[0]}</p>`:
+ `<h2>준비되면 시작하세요.</h2><p>낱말 ${wordCount}개가 3초 동안 보여요.</p><button class="primary" data-action="show-words">단어 보기</button>`}
+ ${roundNavigation(a)}</section>`;
+}
+function showMemoryWords(){
+ stopReading();
+ memoryPhase='showing';quiz();app.querySelector('.memory-words').focus();
+ memoryTimer=setTimeout(()=>{
+  memoryPhase='recall';quiz();focusHeading();
+ },3000);
+}
+function paintColor(color){
+ if(selectedNumber===null){
+  feedback='그림에서 색칠할 번호 칸을 먼저 눌러 주세요.';
+ }else if(color!==roundColors[index][selectedNumber-1]){
+  firstTry=false;feedback='그 번호에 맞는 색을 다시 골라 보세요.';
+ }else{
+  paintedNumbers.add(selectedNumber);selectedNumber=null;chosen=null;
+  resolved=paintedNumbers.size===roundColors[index].length;
+  if(resolved&&firstTry)score+=1;
+  const remaining=roundColors[index].findIndex((_,i)=>!paintedNumbers.has(i+1))+1;
+  feedback=resolved?'세 가지 색을 모두 칠했어요!':`잘했어요! 이제 ${remaining}번 칸을 칠해 보세요.`;
+ }
+ quiz();document.querySelector('#feedback').focus();
+}
+const memoryPhotoBounds=[
+ [0,438,0,380],[438,800,0,387],[805,1165,0,385],[1170,1588,0,385],[1588,1983,0,382],
+ [0,411,400,793],[413,792,400,793],[795,1191,403,793],[1195,1584,404,793],[1590,1983,384,793]
+];
+function memoryPhoto(position){
+ const [left,right,top,bottom]=memoryPhotoBounds[position];
+ return `<svg class="memory-photo" viewBox="${left} ${top} ${right-left} ${bottom-top}" role="img" aria-label="이름을 맞힐 옛날 물건"><image href="memory-objects.png" width="1983" height="793"/></svg>`;
+}
+function getHint(a,q){
+ if(a.recall){
+  const initials='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  return Array.from(q[0],letter=>{
+   const code=letter.charCodeAt(0);
+   return code>=0xac00&&code<=0xd7a3?initials[Math.floor((code-0xac00)/588)]:letter;
+  }).join('');
+ }
+
+ if(a.hints)return a.hints[index];
+ if(a.color)return roundColors[index].map((color,i)=>`${i+1}번을 누른 뒤 ${color} 버튼을 고르세요.`).join(' ');
+ if(a.compact)return foodHints[index];
+ if(a.counting)return '도형을 손가락으로 짚으며 왼쪽부터 하나씩 세어 보세요. 묶음이 바뀌어도 이어서 세면 돼요.';
+ const [left,op,right]=q[0].split(' ');
+ return op==='+'?`${left}에서 시작해 앞으로 ${right}번 더 세어 보세요.`:`${left}에서 시작해 뒤로 ${right}번 세어 보세요.`;
+}
+function checkAnswer(reveal){
+ const answer=question(activities[activity])[1];
+ const label=iconNames[answer]??answer;
+ if(reveal||chosen===answer){
+  if(!reveal&&firstTry)score+=1;
+  resolved=true;feedback=reveal?`정답은 ${label}입니다.`:`정답이에요! ${label}`;
+ }else if(chosen===null){feedback='먼저 보기를 하나 골라 주세요.'}
+ else{firstTry=false;feedback='다른 보기를 골라 보세요.'}
+ quiz();document.querySelector('#feedback').focus();
+}
+const flowerPatterns=[
+ [0,1,0,1,2,3,0,3,0],[1,0,1,2,3,2,0,3,0],[0,2,0,3,1,3,0,2,0],
+ [1,2,1,0,3,0,0,2,0],[0,1,0,2,3,2,1,3,1],
+ [1,0,2,0,3,0,2,0,1],[2,1,2,1,0,3,2,3,2],[2,3,2,1,3,1,0,1,0],
+ [1,2,0,2,1,3,0,3,1],[0,2,0,1,3,1,0,2,0]
+];
+const roundColors=[
+ ['파랑','보라','노랑'],['초록','주황','분홍'],['보라','하늘색','빨강'],['노랑','초록','파랑'],
+ ['분홍','빨강','주황'],['하늘색','보라','초록'],['주황','파랑','분홍'],['빨강','노랑','하늘색'],
+ ['초록','분홍','보라'],['노랑','주황','파랑']
+];
+const foods={
+ '🍎':'사과','🍌':'바나나','🍇':'포도','🍓':'딸기','🍐':'배','🍉':'수박','🍞':'식빵','🍙':'주먹밥',
+ '🍜':'국수','🍚':'밥','🍠':'고구마','🥚':'달걀','🥕':'당근','🥒':'오이','🍅':'토마토'
+};
+const iconNames=foods;
+const bank=(name,icon,stage,guide,example,items,extra={})=>({
+ name,icon,stages:[stage],guide,example,...extra,items:items.map(row=>typeof row==='string'?row.split('|'):row)
+});
+const foodItems=[
+ ['🍎','🍐','🍅','🍓'],['🍌','🍇','🍉','🍐'],['🍇','🍓','🍅','🍉'],['🍓','🍅','🍎','🍐'],
+ ['🍉','🍌','🍎','🍇'],['🍞','🍙','🍠','🍚'],['🍙','🍞','🍚','🥚'],['🍜','🍚','🍞','🍙'],
+ ['🥚','🍐','🍞','🍠'],['🥕','🥒','🍠','🍅']
+].map(([answer,...others])=>[foods[answer],answer,...others]);
+const counts=[[3,3],[4],[4,3],[5],[5,3],[5,4],[4,4],[3,2],[5,5],[5,3,3]];
+const countItems=counts.map((groups,i)=>{
+ const mark=['●','▲','■'][i%3];
+ const total=groups.reduce((sum,count)=>sum+count,0);
+ return [groups.map(count=>Array(count).fill(mark).join(' ')).join(' '),String(total),String(total-1),String(total+1),String(total+2)];
+});
+const paintItems=roundColors.map(palette=>['각 번호에 맞는 색을 선택하세요.',...palette]);
+const foodHints=[
+ '둥글고 빨간 껍질에 꼭지가 달린 과일이에요.','길쭉하고 휘어진 노란 과일이에요.',
+ '작은 보라색 알들이 한 송이에 모여 있어요.','빨간 열매 겉에 작은 씨가 콕콕 박혀 있어요.',
+ '겉은 초록색이고, 자르면 속은 빨간 과일이에요.','네모에 가까운 모양에 갈색 테두리가 있어요.',
+ '밥을 뭉쳐 만든 음식이에요. 사진에서는 삼각형 모양이에요.','그릇 안에 길고 가는 면이 들어 있어요.',
+ '갈색 껍데기가 있고 한쪽이 조금 뾰족해요.','길쭉하고 끝이 뾰족한 주황색 채소예요.'
+];
+const memoryItems=[
+ ['가마솥','절구','장독','맷돌'],['지게','나무사다리','다듬잇돌','물지게'],['골무','엽전','반짇고리','실패'],
+ ['다듬잇돌','맷돌','벼루','빨래판'],['장독','물동이','가마솥','화분'],['키','소쿠리','체','멍석'],
+ ['맷돌','절구','다듬잇돌','벼루'],['짚신','고무신','나막신','꽃신'],['숯다리미','인두','다듬잇돌','화로'],
+ ['절구','장독','맷돌','가마솥']
+].map(names=>['사진 속 물건 이름은 무엇일까요?',...names]);
+const memoryHints=[
+ '아궁이에 걸어 밥을 짓거나 물을 끓이던 큰 쇠솥이에요.','등에 메고 나뭇짐을 나르는 데 썼어요.',
+ '바느질할 때 바늘에 손가락이 찔리지 않도록 끼웠어요.','천을 올려 놓고 방망이로 두드려 주름을 폈어요.',
+ '된장이나 간장 같은 장을 담아 두었어요.','곡식에 섞인 가벼운 껍질을 까불러 날리는 데 썼어요.',
+ '손잡이를 빙빙 돌리며 곡식을 갈았어요.','볏짚을 꼬아 만든 신발이에요.',
+ '안에 뜨거운 숯을 넣어 옷의 주름을 폈어요.','긴 공이로 곡식을 쿵쿵 찧는 데 썼어요.'
+];
+const hiddenScenes=[
+ {
+  "title": "옛날 부엌",
+  "file": "hidden-kitchen.png",
+  "w": 1536,
+  "h": 835,
+  "imageHeight": 1024,
+  "targets": [
+   [
+    "열쇠",
+    519,
+    351,
+    67,
+    111,
+    "왼쪽 벽에 국자와 조리 도구가 걸린 곳을 보세요.",
+    0,
+    [
+     30,
+     855,
+     153,
+     160
+    ]
+   ],
+   [
+    "안경",
+    1171,
+    726,
+    218,
+    90,
+    "오른쪽 아래 솥뚜껑 위를 살펴보세요.",
+    0,
+    [
+     225,
+     870,
+     260,
+     125
+    ]
+   ],
+   [
+    "가위",
+    1030,
+    524,
+    171,
+    91,
+    "오른쪽 가운데 접어 놓은 천 위를 살펴보세요.",
+    0,
+    [
+     480,
+     850,
+     245,
+     150
+    ]
+   ],
+   [
+    "빗",
+    1006,
+    290,
+    71,
+    130,
+    "그릇 선반 오른쪽의 세로 나무살을 살펴보세요.",
+    0,
+    [
+     755,
+     876,
+     220,
+     116
+    ]
+   ],
+   [
+    "물고기",
+    355,
+    241,
+    76,
+    184,
+    "왼쪽 위에서 둥근 소쿠리 옆을 보세요.",
+    0,
+    [
+     1008,
+     873,
+     255,
+     133
+    ]
+   ],
+   [
+    "서랍 고리",
+    988,
+    611,
+    79,
+    69,
+    "접어 놓은 천 아래, 작은 장의 앞면을 살펴보세요."
+   ]
+  ]
+ },
+ {
+  "title": "바느질방",
+  "file": "hidden-sewing.png",
+  "w": 1536,
+  "h": 1024,
+  "targets": [
+   [
+    "실패",
+    240,
+    289,
+    73,
+    81,
+    "왼쪽 창가의 둥근 바구니 오른쪽을 보세요."
+   ],
+   [
+    "옷핀",
+    144,
+    476,
+    86,
+    55,
+    "왼쪽 선반의 접힌 천에 꽂힌 물건을 보세요."
+   ],
+   [
+    "네 구멍 단추",
+    199,
+    923,
+    69,
+    57,
+    "왼쪽 아래 상자 안에서 맨 앞에 놓인 단추를 보세요."
+   ],
+   [
+    "줄자",
+    927,
+    699,
+    178,
+    119,
+    "아래쪽 가운데 큰 바구니에서 천 위에 말려 있는 것을 보세요."
+   ],
+   [
+    "바늘꽂이",
+    1127,
+    536,
+    122,
+    106,
+    "병풍 앞 작은 탁자에서 바늘 여러 개가 꽂힌 곳을 보세요."
+   ],
+   [
+    "브로치",
+    1465,
+    136,
+    95,
+    73,
+    "오른쪽 위, 꽃무늬 상자 뚜껑 위를 살펴보세요."
+   ]
+  ]
+ },
+ {
+  "title": "기차역 대합실",
+  "file": "hidden-station.png",
+  "w": 1672,
+  "h": 941,
+  "targets": [
+   [
+    "자물쇠",
+    248,
+    156,
+    68,
+    84,
+    "왼쪽 위 선반에 놓인 궤 앞을 보세요."
+   ],
+   [
+    "회중시계",
+    812,
+    223,
+    76,
+    94,
+    "시각표 위 벽에서 둥근 시계를 찾아보세요."
+   ],
+   [
+    "기차표",
+    227,
+    430,
+    97,
+    71,
+    "왼쪽 책장 아래 칸에서 책 오른쪽에 기대 놓은 것을 보세요."
+   ],
+   [
+    "호루라기",
+    201,
+    854,
+    115,
+    68,
+    "왼쪽 아래 난로 앞 작은 상자 윗면을 보세요."
+   ],
+   [
+    "손종",
+    1271,
+    461,
+    71,
+    103,
+    "오른쪽 매표소 선반에서 연필통 바로 오른쪽을 보세요."
+   ],
+   [
+    "부채",
+    1373,
+    816,
+    194,
+    171,
+    "오른쪽 아래 긴 의자에서 보자기 왼쪽을 보세요."
+   ]
+  ]
+ },
+ {
+  "title": "옛날 교실",
+  "file": "hidden-school.png",
+  "w": 1536,
+  "h": 1024,
+  "targets": [
+   [
+    "연필깎이",
+    386,
+    112,
+    76,
+    64,
+    "왼쪽 위 책장 꼭대기에서 화분 왼쪽을 보세요."
+   ],
+   [
+    "지우개",
+    578,
+    566,
+    71,
+    49,
+    "왼쪽 뒤편 책상에서 포개진 책 오른쪽을 보세요."
+   ],
+   [
+    "자",
+    376,
+    681,
+    182,
+    57,
+    "왼쪽 가운데 책상 위에서 눈금이 그려진 도구를 보세요.",
+    -14,
+    [
+     282,
+     639,
+     188,
+     80
+    ]
+   ],
+   [
+    "리본",
+    151,
+    894,
+    158,
+    110,
+    "왼쪽 앞 책상에서 공책 왼쪽을 보세요."
+   ],
+   [
+    "풀병",
+    1032,
+    661,
+    69,
+    106,
+    "오른쪽 가운데 책상에서 책 왼쪽을 보세요."
+   ],
+   [
+    "컴퍼스",
+    1326,
+    884,
+    127,
+    128,
+    "오른쪽 앞 책상에서 다리가 두 개 달린 도구를 보세요."
+   ]
+  ]
+ },
+ {
+  "title": "냇가 소풍",
+  "file": "hidden-picnic.png",
+  "w": 1672,
+  "h": 941,
+  "targets": [
+   [
+    "병따개",
+    236,
+    239,
+    90,
+    128,
+    "왼쪽 큰 나뭇가지에서 끈에 매달린 금속 도구를 보세요."
+   ],
+   [
+    "네잎클로버",
+    210,
+    498,
+    101,
+    99,
+    "왼쪽 돌담 아래, 잎 네 장이 모인 곳을 보세요."
+   ],
+   [
+    "바람개비",
+    1548,
+    238,
+    153,
+    146,
+    "오른쪽 위 다리 옆에서 날개가 네 장 달린 물건을 보세요."
+   ],
+   [
+    "손잡이 컵",
+    223,
+    785,
+    126,
+    94,
+    "왼쪽 아래 큰 돌 위를 살펴보세요."
+   ],
+   [
+    "컵받침",
+    644,
+    777,
+    206,
+    119,
+    "돗자리 왼쪽 아래를 보고 둥글게 꼰 것을 찾으세요."
+   ],
+   [
+    "종이배",
+    1546,
+    818,
+    174,
+    89,
+    "오른쪽 아래 물 위에 떠 있는 것을 보세요."
+   ]
+  ]
+ }
+];
+function objectReference(scene,target){
+ const [name,x,y,w,h,, ,preview]=target;
+ const [left,top,width,height]=preview??[x-w/2,y-h/2,w,h];
+ const completed=foundObjects.has(name);
+ return `<li class="${completed?'found':''}"><svg viewBox="${left} ${top} ${width} ${height}" aria-hidden="true"><image href="${scene.file}" width="${scene.w}" height="${scene.imageHeight??scene.h}"/></svg>${completed?'✓ ':''}${name}</li>`;
+}
+function hiddenQuiz(){
+ const scene=hiddenScenes[index];
+ const missing=scene.targets.find(([object])=>!foundObjects.has(object));
+ const hint=missing?`${missing[0]} · ${missing[5]}`:'';
+ app.innerHTML=`<div class="top"><button data-action="home">← 활동 선택</button><span>${levels[level]} · ${index+1} / ${hiddenScenes.length}</span></div>
+ <h1 tabindex="-1">숨은그림찾기</h1>${readControls()}<section class="panel hidden-panel"><h2>${scene.title}</h2><p>아래 물건을 그림 속에서 찾아 누르세요. <strong>${foundObjects.size} / ${scene.targets.length}</strong></p>
+ <ul class="hidden-targets" aria-label="찾을 물건">${scene.targets.map(target=>objectReference(scene,target)).join('')}</ul>
+ <div class="hidden-board" style="aspect-ratio:${scene.w}/${scene.h}">
+ <svg width="${scene.w}" height="${scene.h}" viewBox="0 0 ${scene.w} ${scene.h}" role="img" aria-label="${scene.title} 숨은그림"><image href="${scene.file}" width="${scene.w}" height="${scene.imageHeight??scene.h}"/></svg>
+ ${scene.targets.map(([object,x,y,w,h,hint,angle=0],i)=>{
+  const found=foundObjects.has(object);
+  return `<button data-object="${object}" data-found="${found}" aria-label="${found?object+' 찾음':'그림 속 위치 '+(i+1)}" style="left:${100*x/scene.w}%;top:${100*y/scene.h}%;width:max(24px,${100*w/scene.w}%);height:max(24px,${100*h/scene.h}%);transform:translate(-50%,-50%) rotate(${angle}deg)" ${found?'disabled':''}></button>`;
+ }).join('')}</div>
+ ${resolved?'':
+ `<button class="hint-button" data-action="hint" aria-expanded="${hintOpen}" aria-controls="problem-hint">몰라유? <span class="small">(힌트)</span></button><p id="problem-hint" class="hint-text" ${hintOpen?'':'hidden'}>${hint}</p>`}
+ <div id="feedback" tabindex="-1" role="status" class="${feedback?'feedback':''} ${resolved?'correct':''}">${feedback}</div>${roundNavigation(activities[activity])}</section>`;
+}
+function findObject(object){
+ const scene=hiddenScenes[index];
+ if(foundObjects.has(object)||!scene.targets.some(([id])=>id===object))return;
+ foundObjects.add(object);
+ hintOpen=false;
+ resolved=foundObjects.size===scene.targets.length;
+ if(resolved)score+=1;
+ feedback=resolved?'숨은 물건을 모두 찾았어요!':`찾았어요! ${object}`;
+ hiddenQuiz();document.querySelector('#feedback').focus();
+}
+const memoryItemsForRecall=[
+ '사과|배|포도|바나나',
+ '모자|양말|신발|장갑',
+ '버스 – 기차|기차 – 버스|버스 – 택시|택시 – 기차',
+ '숟가락 – 컵|컵 – 숟가락|숟가락 – 접시|접시 – 컵',
+ '장미 – 국화 – 백합|장미 – 백합 – 국화|국화 – 장미 – 백합|장미 – 국화 – 튤립',
+ '우유 – 두부 – 빵|두부 – 우유 – 빵|우유 – 빵 – 두부|우유 – 두부 – 달걀',
+ '공책 – 연필 – 지우개 – 가위|공책 – 지우개 – 연필 – 가위|연필 – 공책 – 지우개 – 가위|공책 – 연필 – 가위 – 지우개',
+ '참새 – 거북이 – 토끼 – 고양이|거북이 – 참새 – 토끼 – 고양이|참새 – 토끼 – 거북이 – 고양이|참새 – 거북이 – 고양이 – 토끼',
+ '바다 – 연필 – 나무 – 우산 – 신발|바다 – 나무 – 연필 – 우산 – 신발|바다 – 연필 – 우산 – 나무 – 신발|바다 – 연필 – 나무 – 신발 – 우산',
+ '수건 – 포도 – 시계 – 바구니 – 버스|수건 – 시계 – 포도 – 바구니 – 버스|수건 – 포도 – 바구니 – 시계 – 버스|수건 – 포도 – 시계 – 버스 – 바구니'
+].map(row=>{
+ const choices=row.split('|');
+ return [choices[0],...choices];
+});
+const activities=[
+ bank('그림찾기','🍎',0,'음식 이름을 읽고 알맞은 그림을 누르세요.','이름이 “사과”라면 아래 사진을 누르세요.',foodItems,{compact:true}),
+ bank('번호에 맞춰 색칠하기','🎨',0,'번호 칸을 누른 뒤 아래에서 색을 누르세요.','첫 그림에서는 1번을 누르고 파랑, 2번을 누르고 보라, 3번을 누르고 노랑을 누르세요. 그림마다 색이 달라져요. 이전·다음 그림 버튼으로 원하는 그림을 고를 수 있어요.',paintItems,{color:true}),
+ bank('몇 개일까요?','🔢',0,'모든 도형을 세고 알맞은 숫자를 누르세요.','● ●    ● → 모두 3개예요.',countItems,{counting:true}),
+ bank('계산','➕',1,'덧셈, 뺄셈, 곱셈을 하고 답을 누르세요.','3 × 2는 3을 두 번 더하는 거예요. 3 + 3 = 6이에요.',[
+ '6 + 5 = ?|11|10|12|13','9 − 4 = ?|5|4|6|7','2 × 3 = ?|6|5|7|8','3 × 4 = ?|12|10|11|13',
+ '7 + 6 = ?|13|12|14|15','8 − 5 = ?|3|2|4|5','5 × 2 = ?|10|7|9|12',
+ '14 + 12 = ?|26|24|25|28','28 − 13 = ?|15|13|14|16','32 − 17 = ?|15|14|16|25'],
+ {hints:['6에 4를 더하면 10이에요. 1을 더하면?','9에서 4개를 빼면 몇 개가 남을까요?','2 + 2 + 2를 해 보세요.',
+ '3 + 3 + 3 + 3을 해 보세요.','7에 3을 더하면 10이에요. 3을 더하면?','8에서 5개를 빼면 몇 개가 남을까요?',
+ '5 + 5를 해 보세요.','14에 10을 더하면 24예요. 2를 더하면?','28에서 10을 빼면 18이에요. 3을 더 빼면?','32에서 10을 빼면 22예요. 7을 더 빼면?']}),
+ bank('추억의 물건','🏺',1,'사진을 보고 물건 이름을 골라 누르세요.','옛날에 장작불을 피워 밥을 짓던 큰 쇠솥은 가마솥이에요.',memoryItems,{memory:true,hints:memoryHints}),
+ bank('속담','💬',1,'속담의 뒷부분을 골라 누르세요.','“소 잃고” 다음에는 “외양간 고친다”가 이어져요.',[
+ '가는 말이 고와야…|오는 말이 곱다|나무에서 떨어진다|맞들면 낫다|벽에도 귀가 있다','티끌 모아…|태산|여름|바다|산을 넘는다','낮말은 새가 듣고…|밤말은 쥐가 듣는다|오는 말이 곱다|등잔 밑이 어둡다|낫 놓고 기역자도 모른다',
+ '원숭이도…|나무에서 떨어진다|발이 넓다|배가 산으로 간다|티끌 모아 태산이다','백지장도…|맞들면 낫다|두들겨 보고 건너라|때가 있다|소 잃고 외양간 고친다','등잔 밑이…|어둡다|밝다|따뜻하다|높다',
+ '세 살 버릇…|여든까지 간다|나무에서 떨어진다|등잔 밑이 어둡다|새우 등 터진다','가랑비에…|옷 젖는 줄 모른다|태산이 된다|오는 말이 곱다|두들겨 보고 건너라',
+ '고래 싸움에…|새우 등 터진다|외양간 고친다|우물 안 개구리다|가는 날이 장날이다','돌다리도…|두들겨 보고 건너라|맞들면 낫다|여든까지 간다|옷 젖는 줄 모른다'],{hints:['내가 곱게 말하면 상대도 곱게 말한다는 뜻이에요.', '작은 것도 차곡차곡 모으면 큰 산처럼 된다는 뜻이에요.', '밤에 누가 말을 듣는다고 할까요? 작고 꼬리가 긴 동물이에요.', '아무리 잘하는 사람도 실수할 때가 있다는 뜻이에요.', '쉬운 일도 두 사람이 힘을 합하면 더 쉽다는 뜻이에요.', '가까이에 있는 것을 오히려 알아차리기 어렵다는 뜻이에요.', '어릴 때 생긴 습관이 아주 오래 간다는 뜻이에요.', '작은 일도 쌓이다 보면 모르는 사이에 커진다는 뜻이에요.', '힘센 사람들의 싸움에 약한 쪽이 피해를 본다는 뜻이에요.', '확실해 보여도 한 번 더 살펴보고 조심하라는 뜻이에요.']}),
+ bank('시장 장보기','🧺',2,'가격을 보고 알맞은 답을 누르세요.','귤이 한 개에 500원이에요. 귤 4개는 얼마일까요? 500원 × 4 = 2,000원이에요.',[
+ '사과 2,000원과 바나나 3,000원. 모두 얼마인가요?|5,000원|4,000원|6,000원|7,000원',
+ '달걀은 3,000원이에요. 5,000원을 내면 거스름돈은?|2,000원|1,000원|3,000원|4,000원',
+ '3,000원으로 살 수 있는 물건은?|오이 2,000원|배 4,000원|참외 5,000원|포도 6,000원',
+ '감자는 한 봉지에 1,000원, 양파는 한 봉지에 2,000원이에요. 감자 2봉지와 양파 1봉지의 값은?|4,000원|3,000원|5,000원|6,000원',
+ '배가 한 개에 2,000원이에요. 배 2개는 모두 얼마인가요?|4,000원|2,000원|5,000원|6,000원',
+ '두부가 한 모에 2,000원이에요. 두 모를 사고 7,000원을 내면 거스름돈은?|3,000원|2,000원|4,000원|5,000원',
+ '당근은 1,000원, 양파는 2,000원, 감자는 3,000원, 배추는 4,000원이에요. 가장 싼 것은?|당근|양파|감자|배추',
+ '딸기 4,000원과 빵 2,000원을 사고 10,000원을 냈어요. 거스름돈은?|4,000원|2,000원|5,000원|6,000원',
+ '오이가 한 개에 1,000원이에요. 오이 4개 값은?|4,000원|2,000원|3,000원|5,000원',
+ '포도가 한 송이에 3,000원이에요. 3송이를 사고 10,000원을 내면 거스름돈은?|1,000원|2,000원|3,000원|4,000원'],
+ {hints:['2,000원 + 3,000원은 얼마일까요?','5,000원에서 3,000원을 빼면?','가격표에서 3,000원보다 싼 것을 찾아보세요.',
+ '감자 값은 1,000원 × 2예요. 그 값에 양파 2,000원을 더해 보세요.','2,000원씩 2개니까 2,000원 × 2를 해 보세요.','두부 두 모는 2,000원 × 2예요. 그 값을 7,000원에서 빼 보세요.',
+ '1,000원, 2,000원, 3,000원, 4,000원 중 가장 작은 금액은?','4,000원과 2,000원을 더한 다음, 그 값을 10,000원에서 빼 보세요.',
+ '1,000원씩 4개니까 1,000원 × 4를 해 보세요.','3,000원 × 3으로 포도 값을 구하세요. 그 값을 10,000원에서 빼면 돼요.']}),
+ bank('동물 그림과 낱말','🐶',0,'동물에 어울리는 소리나 움직임을 누르세요.','🐱 고양이가 내는 소리는 야옹이에요.',[
+ '🐶 강아지는 어떻게 울어요?|멍멍|야옹|음매|꽥꽥','🐮 소는 어떻게 울어요?|음매|멍멍|야옹|꿀꿀','🐤 병아리는 어떻게 울어요?|삐약삐약|멍멍|음매|꽥꽥',
+ '🦆 오리는 어떻게 울어요?|꽥꽥|야옹|멍멍|음매','🐓 수탉은 어떻게 울어요?|꼬끼오|개굴개굴|삐약삐약|꿀꿀','🐸 개구리는 어떻게 울어요?|개굴개굴|꽥꽥|꿀꿀|음매',
+ '🐷 돼지는 어떻게 울어요?|꿀꿀|삐약삐약|멍멍|개굴개굴','🐇 토끼는 어떻게 뛰어요?|깡충깡충|뒤뚱뒤뚱|살금살금|엉금엉금','🐍 뱀은 어떻게 움직여요?|기어가요|날아가요|두 발로 걸어요|깡충 뛰어요','🦋 나비는 어떻게 움직여요?|날아가요|네 발로 걸어요|헤엄쳐요|기어가요'],{hints:['강아지가 짖을 때 내는 소리예요. ‘멍’으로 시작해요.', '소의 울음소리는 ‘음’으로 시작해요.', '아주 어린 닭의 소리예요. ‘삐’로 시작해요.', '오리 울음소리는 ‘꽥’으로 시작해요.', '수탉이 아침에 내는 소리예요. ‘꼬’로 시작해요.', '개구리 소리는 ‘개굴’이라는 말이 반복돼요.', '돼지 소리는 ‘꿀’로 시작해요.', '토끼는 뒷다리로 가볍게 뛰어오르지요.', '뱀은 배를 땅에 대고 움직여요.', '나비는 날개를 펄럭이며 움직여요.']}),
+ bank('어떤 종류일까요?','🍎',1,'낱말을 함께 부르는 이름을 누르세요.','사과와 배를 함께 부르는 이름은 과일이에요.',[
+ '사과 · 배 · 포도|과일|채소|곡식|견과류','셔츠 · 바지 · 외투|옷|가구|신발|문구','버스 · 택시 · 기차|교통수단|장난감|건물|운동용품','침대 · 의자 · 책상|가구|식기|옷|가전제품','장미 · 국화 · 해바라기|꽃|과일|동물|채소','바이올린 · 장구 · 피아노|악기|문구|가전제품|가구','오이 · 배추 · 당근|채소|과일|곡식|과자','비둘기 · 참새 · 까치|새|곤충|물고기|포유류','연필 · 지우개 · 공책|문구|옷|식재료|가전제품','쌀 · 보리 · 밀|곡식|채소|과일|견과류'],{category:true,hints:["나무나 덩굴에서 자라는 달콤한 열매예요.", "몸에 입는 것들이에요.", "사람이 타고 다른 곳으로 이동할 때 써요.", "집 안에 놓고 앉거나 눕거나 물건을 올려요.", "피어나면 향기나 색을 즐길 수 있어요.", "연주하면 소리가 나요.", "반찬이나 샐러드를 만들 때 쓰는 식물이에요.", "깃털과 부리가 있고 알을 낳아요.", "글을 쓰거나 지울 때 써요.", "밥이나 빵의 재료가 되는 낟알이에요."]}),
+ bank('숨은그림찾기','🔍',2,'보기의 물건을 그림 속에서 찾아 직접 누르세요.','그림마다 다른 물건 여섯 개를 찾아요. 이전·다음 그림 버튼으로 원하는 그림을 볼 수 있어요.',hiddenScenes.map(scene=>[scene.title]),{hidden:true}),
+ bank('규칙 찾기','🔢',2,'숫자나 모양의 순서를 살펴보고 빈칸에 들어갈 것을 누르세요.','2 · 5 · 8 · 11 · ?는 3씩 늘어나니까 14예요.',[
+ '3 · 6 · 9 · 12 · ?|15|13|14|16',
+ '○ △ □ □ · ○ △ □ □ · ○ △ ?|□|○|△|★',
+ '24 · 20 · 16 · ? · 8|12|10|13|14',
+ '2 · 5 · 4 · 7 · 6 · 9 · ?|8|7|10|12',
+ '★ ★ ○ △ · ★ ★ ○ △ · ★ ★ ○ ?|△|★|○|□',
+ '5 · 11 · 17 · ? · 29|23|21|24|25',
+ '30 · 28 · 25 · 23 · 20 · ?|18|16|17|19',
+ '가 나 나 다 · 가 나 나 다 · 가 나 ? 다|나|가|다|라',
+ '3 · 6 · 12 · 24 · ?|48|36|42|46',
+ '1 · 2 · 4 · 5 · 7 · 8 · ?|10|9|11|12'],
+ {hints:['앞 숫자에 3씩 더해 보세요.','동그라미, 세모, 네모, 네모 순서가 반복돼요.','앞 숫자에서 4씩 빼 보세요.',
+ '3을 더하고 1을 빼는 순서가 반복돼요. 9 다음은 1을 뺄 차례예요.','별 2개, 동그라미, 세모가 한 묶음이에요.','앞 숫자에 6씩 더해요. 17에 6을 더하면 얼마일까요?',
+ '2를 빼고 3을 빼는 순서가 반복돼요. 20 다음에는 무엇을 뺄 차례일까요?','‘가 나 나 다’ 네 글자가 한 묶음이에요.','숫자를 두 번 더하면 다음 숫자가 돼요. 24 + 24를 해 보세요.',
+ '1을 더하고 2를 더하는 순서가 반복돼요. 8 다음은 2를 더할 차례예요.']}),
+ bank('기억력 게임','🧠',2,'낱말을 기억한 뒤 같은 보기를 고르세요. 두 개 이상이면 순서도 기억하세요.','책 – 의자 – 시계 – 가방이 보였다면, 사라진 뒤 같은 순서의 보기를 고르세요.',memoryItemsForRecall,{recall:true})
+];
+function question(a){return a.items[index];}
+home(false);
+</script></html>
